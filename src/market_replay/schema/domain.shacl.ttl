@@ -1,0 +1,112 @@
+@prefix mr: <urn:market-replay:v1:> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+mr:BarShape a sh:NodeShape ;
+    sh:property [ sh:datatype xsd:dateTimeStamp ;
+            sh:path mr:exchangeAt ],
+        [ sh:datatype xsd:dateTimeStamp ;
+            sh:maxCount 1 ;
+            sh:path mr:requestedAt ],
+        [ sh:datatype xsd:integer ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minExclusive 0 ;
+            sh:path mr:intervalSeconds ],
+        [ sh:datatype xsd:decimal ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mr:open ],
+        [ sh:datatype xsd:decimal ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mr:high ],
+        [ sh:datatype xsd:decimal ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mr:low ],
+        [ sh:datatype xsd:decimal ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mr:close ],
+        [ sh:datatype xsd:integer ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0 ;
+            sh:path mr:volume ] ;
+    sh:sparql [ sh:message "Bar open and close must fall within its reported range." ;
+            sh:select """PREFIX mr: <urn:market-replay:v1:>
+SELECT $this WHERE {
+    $this mr:low ?low ; mr:high ?high ; mr:open ?open ; mr:close ?close .
+    FILTER (?low > ?open || ?low > ?close || ?high < ?open || ?high < ?close)
+}""" ] ;
+    sh:targetClass mr:OHLCVBar .
+
+mr:ObservationShape a sh:NodeShape ;
+    sh:class mr:Observation ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:datatype xsd:dateTimeStamp ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mr:acquiredAt ],
+        [ sh:class mr:MarketSession ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mr:session ],
+        [ sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mr:method ],
+        [ sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path mr:freshness ],
+        [ sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path mr:uncertainty ],
+        [ sh:class mr:Observation ;
+            sh:maxCount 1 ;
+            sh:path prov:wasRevisionOf ],
+        [ sh:datatype xsd:dateTimeStamp ;
+            sh:maxCount 1 ;
+            sh:path mr:availableAt ],
+        [ sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTimeStamp ] [ sh:hasValue mr:ExchangeTimeUnavailable ] ) ;
+            sh:path mr:exchangeAt ],
+        [ sh:class mr:MarketDataProvider ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path prov:wasAttributedTo ],
+        [ sh:class mr:Instrument ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mr:instrument ] ;
+    sh:targetClass mr:Observation ;
+    sh:targetSubjectsOf mr:acquiredAt .
+
+mr:RevisionShape a sh:NodeShape ;
+    sh:sparql [ sh:message "A revision must preserve identity and follow its parent without a cycle." ;
+            sh:select """PREFIX mr: <urn:market-replay:v1:>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT $this WHERE {
+    $this prov:wasRevisionOf ?parent ; prov:wasAttributedTo ?provider ;
+          mr:acquiredAt ?childTime ; mr:instrument ?instrument ;
+          mr:exchangeAt ?exchange ; mr:method ?method .
+    FILTER (
+      NOT EXISTS { $this a ?kind . ?parent a ?kind ; prov:wasAttributedTo ?provider ;
+          mr:instrument ?instrument ; mr:exchangeAt ?exchange ; mr:method ?method ;
+          mr:acquiredAt ?parentTime .
+          FILTER (xsd:dateTime(STR(?parentTime)) <= xsd:dateTime(STR(?childTime)))
+      } ||
+      EXISTS { $this prov:wasRevisionOf+ $this } ||
+      EXISTS { $this mr:intervalSeconds ?interval . FILTER NOT EXISTS { ?parent mr:intervalSeconds ?interval } } ||
+      EXISTS { ?parent mr:intervalSeconds ?interval . FILTER NOT EXISTS { $this mr:intervalSeconds ?interval } }
+    )
+}""" ] ;
+    sh:targetSubjectsOf prov:wasRevisionOf .

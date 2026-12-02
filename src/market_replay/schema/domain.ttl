@@ -1,0 +1,27 @@
+@prefix mr: <urn:market-replay:v1:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+mr:Domain a owl:Ontology ; owl:versionInfo "1.0.0" .
+mr:Instrument a owl:Class .
+mr:MarketDataProvider a owl:Class ; rdfs:subClassOf prov:Agent .
+mr:MarketSession a owl:Class .
+mr:Observation a owl:Class ; rdfs:subClassOf prov:Entity .
+mr:OHLCVBar a owl:Class ; rdfs:subClassOf mr:Observation .
+mr:QuoteObservation a owl:Class ; rdfs:subClassOf mr:Observation .
+
+mr:Regular a mr:MarketSession .
+mr:Premarket a mr:MarketSession .
+mr:AfterHours a mr:MarketSession .
+mr:Overnight a mr:MarketSession .
+mr:UnknownSession a mr:MarketSession .
+mr:ExchangeTimeUnavailable a owl:NamedIndividual .
+mr:UnknownFreshness a owl:NamedIndividual .
+mr:UnreportedUncertainty a owl:NamedIndividual .
+
+mr:acquiredAt rdfs:comment "When the observation reached the recorder." .
+mr:availableAt rdfs:comment "When any later enrichment attached to this record became available." .
+mr:requestedAt rdfs:comment "Start of the request that produced this bar. Used as a conservative bound on the snapshot time." .
+mr:exchangeAt rdfs:comment "Provider-reported exchange timestamp. For bars, this is the interval start." .
+mr:method rdfs:comment "A stable measurement identifier within the provider and instrument." .

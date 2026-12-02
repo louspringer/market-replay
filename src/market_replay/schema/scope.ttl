@@ -1,0 +1,19 @@
+@prefix mr: <urn:market-replay:v1:> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+mr:Library dct:title "Market Replay" ;
+    dct:description "Point-in-time replay of externally acquired observations and deterministic analytics." ;
+    mr:owns mr:Replay, mr:Observations, mr:Analytics ;
+    mr:input "Caller-supplied Turtle observations or aligned numerical inputs." ;
+    mr:boundary "Acquisition, authorization, credentials, persistence policy, and data licensing belong to the consuming application." .
+
+mr:Replay mr:implementation "market_replay.replay" ;
+    mr:verification "tests/test_replay.py" ;
+    mr:policy "Apply acquisition and enrichment cutoffs before ordering or selecting records. Retain independent providers. Within one instrument, provider, method and interval choose the latest eligible completed bar. Reject ambiguous simultaneous variants." .
+
+mr:Observations mr:implementation "market_replay.observations" ;
+    mr:verification "schema/domain.shacl.ttl" .
+
+mr:Analytics mr:implementation "market_replay.analytics" ;
+    mr:verification "tests/test_analytics.py" ;
+    mr:policy "Use deterministic, aligned input series. Preserve missing inputs and resets. Do not infer freshness or claim executable fills from prices alone." .

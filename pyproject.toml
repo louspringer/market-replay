@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "market-observation-replay"
+version = "0.1.0"
+description = "Provider-independent point-in-time market replay and deterministic analytics"
+requires-python = ">=3.11"
+dependencies = ["rdflib>=7.4,<8", "pyshacl>=0.30,<1"]
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+
+[tool.setuptools.package-data]
+market_replay = ["schema/*.ttl"]
